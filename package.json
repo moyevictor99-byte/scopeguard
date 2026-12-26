@@ -1,0 +1,17 @@
+{
+  "name": "scopeguard",
+  "version": "1.0.0",
+  "description": "Local-first AI agent & MCP permission auditor with SOC 2 / ISO 27001 / EU AI Act readiness mapping.",
+  "type": "module",
+  "bin": {
+    "scopeguard": "./cli/scopeguard.mjs"
+  },
+  "scripts": {
+    "test": "node --test",
+    "scan:demo": "node cli/scopeguard.mjs examples/sample-mcp.json"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

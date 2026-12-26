@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "postgres-analytics": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://reader:ExampleFake123@db.acme.internal:5432/analytics"],
+      "scopes": ["db:admin", "read", "write"],
+      "autoApprove": ["execute_sql"]
+    },
+    "slack-alerts": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-slack@latest"],
+      "env": {
+        "SLACK_BOT_TOKEN": "xoxb-000000000000-000000000000-EXAMPLEFAKE"
+      },
+      "scopes": ["channels:read", "chat:write"]
+    },
+    "remote-crm": {
+      "url": "https://crm-mcp.acme.example/sse",
+      "scopes": ["crm:read", "crm:delete"]
+    }
+  }
+}

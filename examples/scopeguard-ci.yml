@@ -1,0 +1,28 @@
+name: ScopeGuard MCP Security Gate
+on:
+  pull_request:
+    paths:
+      - '**/mcp*.json'
+      - '**/claude_desktop_config.json'
+  push:
+    branches: [main]
+
+jobs:
+  audit-mcp:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run ScopeGuard audit
+        run: |
+          node cli/scopeguard.mjs examples/sample-mcp.json --format sarif --fail-on high > scopeguard.sarif
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: scopeguard.sarif

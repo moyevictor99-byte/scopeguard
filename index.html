@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScopeGuard — AI Agent &amp; MCP Permission Auditor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none'%3E%3Cpath d='M14 2.5L24 6.5V13.8C24 19.6 19.8 24.3 14 25.8C8.2 24.3 4 19.6 4 13.8V6.5L14 2.5Z' stroke='%230f766e' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='14' cy='13.5' r='3.5' stroke='%230f766e' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <meta name="description" content="Audit MCP servers and AI agent permissions locally. Detect hardcoded secrets, unauthenticated endpoints, tool poisoning, and exfiltration chains with SOC 2, ISO 27001, and EU AI Act readiness mapping." />
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M14 2.5L24 6.5V13.8C24 19.6 19.8 24.3 14 25.8C8.2 24.3 4 19.6 4 13.8V6.5L14 2.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="14" cy="13.5" r="3.5" stroke="currentColor" stroke-width="2"/>
+          <path d="M14 7.5V10M14 17V19.5M8.5 13.5H10.5M17.5 13.5H19.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <span class="brand-name">ScopeGuard</span>
+          <span class="brand-sub">AI Agent Access Auditor</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Workspace views">
+        <button type="button" class="nav-tab active" data-view="auditor" id="tab-auditor">Auditor</button>
+        <button type="button" class="nav-tab" data-view="compliance" id="tab-compliance">Compliance</button>
+        <button type="button" class="nav-tab" data-view="autofix" id="tab-autofix">Auto-Fix</button>
+        <button type="button" class="nav-tab" data-view="pricing" id="tab-pricing">Pricing &amp; GTM</button>
+      </nav>
+
+      <div class="topbar-meta">
+        <span class="privacy-note">Local-only · Zero upload</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Audit AI agent permissions before your next SOC 2 review.</h1>
+        <p class="hero-lead">
+          Paste any <code>mcp.json</code> or agent manifest to catch hardcoded secrets, unauthenticated endpoints, poisoned tool descriptors, and cross-server exfiltration chains—entirely in your browser.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary" id="btn-run-audit">Run Audit</button>
+        <label class="btn btn-secondary file-btn" for="config-file-input">
+          Upload JSON
+          <input type="file" id="config-file-input" accept=".json,application/json" hidden />
+        </label>
+        <button type="button" class="btn btn-ghost" id="btn-export-md">Export Report</button>
+      </div>
+    </section>
+
+    <section class="preset-strip" aria-label="Sample configurations">
+      <span class="strip-label">Load preset:</span>
+      <div id="preset-buttons" class="preset-buttons"></div>
+    </section>
+
+    <!-- VIEW: AUDITOR -->
+    <section id="view-auditor" class="view active" aria-labelledby="tab-auditor">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div id="exfil-banner" class="exfil-banner" hidden></div>
+
+      <div class="workbench">
+        <div class="panel editor-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Configuration Manifest</h2>
+              <p class="panel-sub" id="editor-meta">JSON · Ready to audit</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-format-json">Format</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-editor">Clear</button>
+            </div>
+          </div>
+          <textarea id="config-editor" class="code-editor" spellcheck="false" aria-label="MCP JSON configuration editor"></textarea>
+          <div id="editor-error" class="editor-error" role="alert" hidden></div>
+        </div>
+
+        <div class="panel findings-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Prioritized Findings</h2>
+              <p class="panel-sub" id="findings-summary">Showing all rules</p>
+            </div>
+            <div class="filter-bar">
+              <input type="search" id="finding-search" class="input-sm" placeholder="Filter rules, server..." aria-label="Search findings" />
+              <div class="segmented" id="severity-filters" role="group" aria-label="Severity filter">
+                <button type="button" class="seg-btn active" data-sev="ALL">All</button>
+                <button type="button" class="seg-btn" data-sev="CRITICAL">Critical</button>
+                <button type="button" class="seg-btn" data-sev="HIGH">High</button>
+                <button type="button" class="seg-btn" data-sev="MEDIUM">Medium</button>
+              </div>
+            </div>
+          </div>
+          <div id="findings-list" class="findings-list"></div>
+        </div>
+      </div>
+
+      <div class="panel inventory-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Connected Server Inventory</h2>
+            <p class="panel-sub">Transport, scope surface, accountable owner, and blast-radius score</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Server</th>
+                <th>Transport</th>
+                <th>Scopes</th>
+                <th>Owner</th>
+                <th>Classification</th>
+                <th>Approval Gate</th>
+                <th>Risk Score</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="server-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: COMPLIANCE -->
+    <section id="view-compliance" class="view" aria-labelledby="tab-compliance" hidden>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Compliance Evidence Readiness</h2>
+            <p class="panel-sub">Mapped to proposed 2026 SOC 2 AI access updates, ISO/IEC 27001:2022, and EU AI Act</p>
+          </div>
+          <div class="panel-actions">
+            <div class="segmented" id="framework-filters">
+              <button type="button" class="seg-btn active" data-fw="ALL">All</button>
+              <button type="button" class="seg-btn" data-fw="SOC 2">SOC 2</button>
+              <button type="button" class="seg-btn" data-fw="ISO 27001">ISO 27001</button>
+              <button type="button" class="seg-btn" data-fw="EU AI Act">EU AI Act</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-export-sarif">Download SARIF</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-export-json">Download JSON</button>
+          </div>
+        </div>
+        <div id="compliance-grid" class="compliance-grid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Executive Audit Report Preview (Markdown)</h2>
+            <p class="panel-sub">Ready to attach to SOC 2 / ISO 27001 auditor evidence tickets</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-md">Copy Markdown</button>
+        </div>
+        <pre id="markdown-preview" class="code-preview"></pre>
+      </div>
+    </section>
+
+    <!-- VIEW: AUTO-FIX -->
+    <section id="view-autofix" class="view" aria-labelledby="tab-autofix" hidden>
+      <div id="remediation-summary" class="remediation-banner"></div>
+      <div class="diff-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Current Config</h2>
+              <p class="panel-sub" id="diff-before-label">Original input</p>
+            </div>
+          </div>
+          <pre id="diff-before" class="code-preview"></pre>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Hardened Least-Privilege Config</h2>
+              <p class="panel-sub" id="diff-after-label">Secrets vaulted, destructive scopes downgraded, governance added</p>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-fix">Copy JSON</button>
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-download-fix">Download</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-apply-fix">Apply to Editor</button>
+            </div>
+          </div>
+          <pre id="diff-after" class="code-preview"></pre>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>GitHub Actions CI Gate</h2>
+            <p class="panel-sub">Block risky MCP pull requests automatically and upload SARIF to GitHub Code Scanning</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-ci">Copy Workflow</button>
+        </div>
+        <pre id="ci-preview" class="code-preview"></pre>
+      </div>
+    </section>
+
+    <!-- VIEW: PRICING & GTM -->
+    <section id="view-pricing" class="view" aria-labelledby="tab-pricing" hidden>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Self-Serve Pricing</h2>
+            <p class="panel-sub">Transparent flat team pricing undercutting enterprise "contact sales" suites</p>
+          </div>
+          <div class="segmented" id="billing-toggle">
+            <button type="button" class="seg-btn active" data-billing="monthly">Monthly</button>
+            <button type="button" class="seg-btn" data-billing="annual">Annual (2 mo free)</button>
+          </div>
+        </div>
+        <div id="pricing-grid" class="pricing-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Realistic Path to $1M ARR Model</h2>
+            <p class="panel-sub">Illustrative unit-economics planner — not a guaranteed revenue forecast</p>
+          </div>
+        </div>
+        <div class="calc-layout">
+          <div class="calc-controls">
+            <label class="slider-field">
+              <span class="slider-row"><span>Startup plans (<strong id="lbl-startup-price">$199/mo</strong>)</span><strong id="val-startup">60</strong></span>
+              <input type="range" id="range-startup" min="0" max="400" value="60" />
+            </label>
+            <label class="slider-field">
+              <span class="slider-row"><span>Growth / SOC 2 plans (<strong id="lbl-growth-price">$499/mo</strong>)</span><strong id="val-growth">110</strong></span>
+              <input type="range" id="range-growth" min="0" max="250" value="110" />
+            </label>
+            <label class="slider-field">
+              <span class="slider-row"><span>Enterprise plans (<strong id="lbl-ent-price">$1,499/mo</strong>)</span><strong id="val-ent">18</strong></span>
+              <input type="range" id="range-ent" min="0" max="80" value="18" />
+            </label>
+          </div>
+          <div class="calc-output" id="calc-output"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>ScopeGuard runs 100% locally in your browser. Demo presets use synthetic credentials.</p>
+      <p>
+        <a href="./privacy.html" style="color:inherit;margin-right:12px;">Privacy</a>
+        <a href="./terms.html" style="color:inherit;margin-right:12px;">Terms</a>
+        <a href="./refund.html" style="color:inherit;">Refund Policy</a>
+      </p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <div id="checkout-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h3 id="modal-title">Waitlist &amp; Checkout Preview</h3>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-close-modal" aria-label="Close dialog">Close</button>
+      </div>
+      <p id="modal-plan-desc" class="modal-desc"></p>
+      <p class="modal-note">
+        No live payment processor is connected in this local build. Enter your email to save an interest note locally in browser storage.
+      </p>
+      <form id="waitlist-form" class="waitlist-form">
+        <label for="waitlist-email">Work email</label>
+        <input type="email" id="waitlist-email" required placeholder="security@company.com" class="input-full" />
+        <button type="submit" class="btn btn-primary">Save Demo Request Locally</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
