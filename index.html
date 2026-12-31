@@ -51,6 +51,7 @@
           <input type="file" id="config-file-input" accept=".json,application/json" hidden />
         </label>
         <button type="button" class="btn btn-ghost" id="btn-export-md">Export Report</button>
+        <a class="btn btn-secondary" href="https://cal.com/victor-moye" target="_blank" rel="noopener noreferrer" id="btn-hero-book">Book Free Review</a>
       </div>
     </section>
 
@@ -260,18 +261,15 @@
   <div id="checkout-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-head">
-        <h3 id="modal-title">Waitlist &amp; Checkout Preview</h3>
+        <h3 id="modal-title">Book Setup &amp; Audit Call</h3>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-close-modal" aria-label="Close dialog">Close</button>
       </div>
       <p id="modal-plan-desc" class="modal-desc"></p>
-      <p class="modal-note">
-        No live payment processor is connected in this local build. Enter your email to save an interest note locally in browser storage.
+      <p class="modal-note" style="background:var(--accent-soft);color:var(--accent);">
+        Self-serve billing is launching soon. Book a free 15-minute MCP risk review to get started with a fixed-price audit or team onboarding.
       </p>
-      <form id="waitlist-form" class="waitlist-form">
-        <label for="waitlist-email">Work email</label>
-        <input type="email" id="waitlist-email" required placeholder="security@company.com" class="input-full" />
-        <button type="submit" class="btn btn-primary">Save Demo Request Locally</button>
-      </form>
+      <a href="https://cal.com/victor-moye" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="btn-modal-cal" style="width:100%;">Book on Cal.com</a>
+      <a href="mailto:moyevictor99@gmail.com?subject=ScopeGuard%20Inquiry" class="btn btn-secondary" style="width:100%;">Email moyevictor99@gmail.com</a>
     </div>
   </div>
 

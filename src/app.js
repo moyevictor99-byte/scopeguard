@@ -20,6 +20,8 @@ jobs:
         if: always()
         with: { sarif_file: scopeguard.sarif }`;
 
+const BOOKING_URL = 'https://cal.com/victor-moye';
+
 const PLANS = [
   {
     id: 'free',
@@ -41,7 +43,7 @@ const PLANS = [
     monthly: 199,
     annual: 166,
     featured: false,
-    cta: 'Preview Startup Plan',
+    cta: 'Book Startup Setup',
     features: [
       'Up to 50 connected MCP servers / agents',
       'GitHub PR checks & SARIF code scanning',
@@ -55,7 +57,7 @@ const PLANS = [
     monthly: 499,
     annual: 416,
     featured: true,
-    cta: 'Preview Growth Plan',
+    cta: 'Book SOC 2 Audit',
     features: [
       'Up to 250 connected MCP servers / agents',
       'SOC 2, ISO 27001 & EU AI Act evidence packs',
@@ -69,7 +71,7 @@ const PLANS = [
     monthly: 1499,
     annual: 1249,
     featured: false,
-    cta: 'Preview Enterprise Plan',
+    cta: 'Book Enterprise Call',
     features: [
       'Unlimited agents, repos & workspaces',
       'Self-hosted / air-gapped deployment',
@@ -350,6 +352,7 @@ function renderPricing() {
       }
       state.selectedPlan = plan;
       el('modal-plan-desc').textContent = `Selected: ${plan.name} at $${(isAnnual ? plan.annual : plan.monthly).toLocaleString()}/mo (${state.billing} billing).`;
+      el('btn-modal-cal').href = BOOKING_URL;
       el('checkout-modal').hidden = false;
     });
   });
@@ -540,20 +543,6 @@ function init() {
   el('btn-close-modal').addEventListener('click', () => { el('checkout-modal').hidden = true; });
   el('checkout-modal').addEventListener('click', (ev) => {
     if (ev.target === el('checkout-modal')) el('checkout-modal').hidden = true;
-  });
-
-  el('waitlist-form').addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const email = el('waitlist-email').value.trim();
-    if (!email) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem('scopeguard_waitlist') || '[]');
-      saved.push({ email, plan: state.selectedPlan?.id, billing: state.billing, createdAt: new Date().toISOString() });
-      localStorage.setItem('scopeguard_waitlist', JSON.stringify(saved));
-    } catch { /* ignore storage errors */ }
-    el('checkout-modal').hidden = true;
-    el('waitlist-email').value = '';
-    showToast(`Saved local demo request for ${email}`);
   });
 }
 
